@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import httpProxy from 'http-proxy'
-import type { HostConnectionHandle } from '@deepseek-ai/dsh-client-connection'
 import type { Config } from './config.js'
+import type { BrowserLogin } from './entry-url.js'
 import { issueLoginCsrfToken, loginCsrfCookie, loginCsrfCookieName, verifyLoginCsrfToken } from './login-csrf.js'
 import { loginPage } from './login-page.js'
 import { PasswordStore } from './password.js'
@@ -37,7 +37,7 @@ export class AccessGateway {
     private readonly sessions: SessionStore,
     private readonly limiter: LoginLimiter,
     private readonly assertion: ProxyAssertion,
-    private readonly connection: Pick<HostConnectionHandle, 'authenticatedUrl'>,
+    private readonly browserLogin: BrowserLogin,
     private readonly logger: GatewayLogger,
   ) {
     this.proxy.on('proxyRes', (upstream, req) => {
@@ -171,19 +171,22 @@ export class AccessGateway {
       return this.showLogin(req, res, lockedFor > 0 ? '失败次数过多，请稍后再试。' : '密码不正确。', returnTo)
     }
     this.limiter.success(ip)
+    const origin = requestOrigin(req, this.config)
+    if (origin === undefined) return this.text(res, 400, 'public origin is not configured for this request')
+    const location = this.browserLogin.authenticatedUrl(origin)
+    if (location === undefined) {
+      this.logger.warn('dsh-access-gate: no trusted browser login URL available')
+      return this.text(res, 503, 'DSH 登录入口暂不可用，请稍后重试。', { 'retry-after': '5' })
+    }
     const session = this.sessions.issue(ip)
     try { await this.sessions.flush() } catch (error) {
       this.sessions.invalidate(session.token)
       throw error
     }
     const maxAge = Math.max(1, Math.floor((session.expiresAt - Date.now()) / 1000))
-    const origin = requestOrigin(req, this.config)
-    if (origin === undefined) return this.text(res, 400, 'public origin is not configured for this request')
     res.writeHead(303, securityHeaders({
-      // DSH 0.1.2 owns a second, authority-bound browser session. The gateway
-      // password establishes its own session first, then this one-time root URL
-      // lets the official Connection mint its cookie through the same origin.
-      location: this.connection.authenticatedUrl(origin),
+      // The host exchanges its token for a separate, authority-bound browser cookie.
+      location,
       'set-cookie': sessionCookie(session.token, maxAge, this.config.secureCookies),
       'cache-control': 'no-store',
     }))

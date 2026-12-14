@@ -7,6 +7,7 @@ import { registerAdminApi, createSetupToken } from './admin-api.js'
 import { ConfigSchema, resolveAccessOrigins, resolveConfig, type Config as AccessGateConfig } from './config.js'
 import { registerDiagnosticsApi } from './diagnostics.js'
 import { AccessGateway } from './gateway.js'
+import { browserLogin } from './entry-url.js'
 import { PasswordStore } from './password.js'
 import { LoginLimiter, ProxyAssertion } from './security.js'
 import { SessionStore } from './sessions.js'
@@ -62,7 +63,8 @@ export function apply(context: Context, base: Config): void {
   }, credentialSessionPersistence(ctx.credentials))
   const limiter = new LoginLimiter(config.maxFailedAttempts, config.lockoutMinutes * 60_000)
   const assertion = new ProxyAssertion()
-  const gateway = new AccessGateway(config, () => ctx.webServer.getOrigin(), passwords, sessions, limiter, assertion, ctx.connection, ctx.logger)
+  const gateway = new AccessGateway(config, () => ctx.webServer.getOrigin(), passwords, sessions, limiter, assertion,
+    browserLogin(ctx), ctx.logger)
   const setupToken = createSetupToken()
 
   // Optional native capability: older hosts keep their existing remote settings.

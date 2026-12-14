@@ -22,7 +22,7 @@ dsh plugin --profile web add @lemoncat7/dsh-remote-settings-compat@latest
 
 安装或升级后重启对应的 DSH Profile；`web` 请按实际使用的 Profile 调整。
 
-安装后进入「设置 → 插件 → 远程访问」，配置完整 Origin 和密码网关。默认网关端口为 3081，DSH 原始端口为 3080；反向代理和端口边界按部署文档配置。
+安装后进入「插件 → 已安装 → 远程访问」，配置完整 Origin 和密码网关。默认网关端口为 3081，DSH 原始端口为 3080；反向代理和端口边界按部署文档配置。
 
 ## 使用边界
 
@@ -30,7 +30,7 @@ dsh plugin --profile web add @lemoncat7/dsh-remote-settings-compat@latest
 
 ## DeepSeek 账号远程辅助登录
 
-DSH 0.2.1-rc.2 的官方账号登录仅接受本机 HTTP 回调地址，不能直接使用远程 HTTPS 域名。通过已登录的密码网关进入「设置 → 插件 → 远程访问」，使用「DeepSeek 账号 · 远程辅助登录」：
+DSH 0.2.1-rc.2 的官方账号登录仅接受本机 HTTP 回调地址，不能直接使用远程 HTTPS 域名。通过已登录的密码网关进入「插件 → 已安装 → 远程访问」，使用「DeepSeek 账号 · 远程辅助登录」：
 
 1. 点击「开始辅助登录」，再打开官方授权页面，完成账号验证。
 2. 授权后会跳转到 `http://127.0.0.1:端口/oauth/callback?...`。本机页面可能打不开；复制浏览器地址栏中的**完整地址**即可，不需要在自己电脑上启动服务。

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Remote access",
+    "description": "Manage trusted origins, the gateway password and remote sessions.",
+    "detail": "locale/en.md"
+  }
+}

@@ -8,6 +8,37 @@ import { SessionStore } from '../lib/access/sessions.js'
 import { credentialSessionPersistence } from '../lib/access/session-persistence.js'
 import { LoginLimiter, ProxyAssertion } from '../lib/access/security.js'
 
+test('failed login and unavailable browser entry never create sessions', async () => {
+  const reservation = createServer()
+  await new Promise(resolve => reservation.listen(0, '127.0.0.1', resolve))
+  const port = reservation.address().port
+  await new Promise(resolve => reservation.close(resolve))
+  const base = `http://127.0.0.1:${port}`
+  const config = resolveConfig({ enabled: true, listenPort: port, secureCookies: false, publicOrigins: [base] })
+  const sessions = new SessionStore({ ttlMs: 60_000, idleMs: 30_000, bindToIp: false })
+  const passwords = { configured: async () => true, verify: async value => value === 'valid-password' }
+  let requested = 0
+  const gateway = new AccessGateway(config, () => base, passwords, sessions, new LoginLimiter(5, 60_000),
+    new ProxyAssertion(), { authenticatedUrl() { requested++ } }, { info() {}, warn() {} })
+  const login = password => fetch(`${base}/__dsh_access/login`, {
+    method: 'POST', headers: { origin: base }, body: new URLSearchParams({ password }), redirect: 'manual',
+  })
+  try {
+    await gateway.start()
+    assert.match(await (await login('bad-password')).text(), /密码不正确/)
+    assert.equal(requested, 0)
+    const response = await login('valid-password')
+    assert.equal(requested, 1)
+    assert.equal(response.status, 503)
+    assert.equal(response.headers.get('set-cookie'), null)
+    assert.equal(response.headers.get('location'), null)
+    assert.match(await response.text(), /登录入口暂不可用/)
+    assert.equal(sessions.count(), 0)
+  } finally {
+    await gateway.close()
+  }
+})
+
 test('late-bound upstream supports login, durable cookies and logout across gateway restarts', async () => {
   const records = new Map()
   const credentials = {

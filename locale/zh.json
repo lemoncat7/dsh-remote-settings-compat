@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "远程访问",
+    "description": "管理可信地址、访问密码和远程登录会话。",
+    "detail": "locale/zh.md"
+  }
+}

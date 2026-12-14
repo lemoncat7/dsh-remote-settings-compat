@@ -7,7 +7,7 @@ export function loginPage(options: { returnTo: string; csrfToken: string; error?
   const csrfToken = escapeAttribute(options.csrfToken)
   const hasError = options.error !== undefined
   const error = hasError ? `<p class="message error" id="password-error" role="alert">${escapeHtml(options.error ?? '')}</p>` : ''
-  const unavailable = options.configured ? '' : '<p class="message notice" role="status">门禁密码尚未设置。请先从 DSH 插件设置中完成初始化。</p>'
+  const unavailable = options.configured ? '' : '<p class="message notice" role="status">门禁密码尚未设置。请先在 DSH「插件 → 已安装 → 远程访问」中完成初始化。</p>'
   const disabled = options.configured ? '' : ' disabled'
   const invalid = hasError ? ' aria-invalid="true" aria-describedby="password-error"' : ''
   return {

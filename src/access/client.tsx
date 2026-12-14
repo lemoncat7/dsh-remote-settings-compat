@@ -72,11 +72,17 @@ export function apply(ctx: RemoteAccessUiContext): void {
   const gateScope = ctx.configForms.get<Config>(NAMESPACE)
   const remoteScope = ctx.configForms.get<RemoteSettingsValue>(REMOTE_SETTINGS_NAMESPACE)
   ctx.effect(installStyles, 'remote-access: settings styles')
+  const render = () => <RemoteAccessCard gateScope={gateScope} remoteScope={remoteScope} />
+  ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
+    name: 'plugins.bundle.config',
+    key: PLUGIN_ID,
+  }, render))
+  // DSH 0.2 declares a tab in Settings instead.
   ctx.slots.inject('settings.plugins.tab', () => ctx.slots.register({
     name: 'settings.plugins.tab',
     id: 'lemoncat7-remote-access',
     label: () => '远程访问',
-  }, () => <RemoteAccessCard gateScope={gateScope} remoteScope={remoteScope} />))
+  }, render))
 }
 
 function RemoteAccessCard({ gateScope, remoteScope }: { gateScope: SettingsScope<Config>; remoteScope: SettingsScope<RemoteSettingsValue> }) {
@@ -84,7 +90,7 @@ function RemoteAccessCard({ gateScope, remoteScope }: { gateScope: SettingsScope
   const remoteSnapshot = useSyncExternalStore(listener => remoteScope.subscribe(listener), () => remoteScope.getSnapshot())
   const config = gateSnapshot.value
   const remoteConfig = remoteSnapshot.value
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(true)
   const [draft, setDraft] = useState<Config>(() => config ?? defaultConfig())
   const [status, setStatus] = useState<GateStatus>()
   const [diagnostics, setDiagnostics] = useState<RequestDiagnostics>()
@@ -201,7 +207,7 @@ function RemoteAccessCard({ gateScope, remoteScope }: { gateScope: SettingsScope
   const diagnosticIssues = diagnostics === undefined || status === undefined ? [] : deploymentIssues(status, diagnostics)
   const summary = loadingStatus ? '检测中' : diagnosticIssues.some(issue => issue.severity === 'danger') ? '部署异常' : status?.gatewayRunning ? `运行于 ${status.listenPort}` : draft.enabled ? '等待重启' : '未启用'
 
-  return <li className={`dsh-plugin-settings dsh-access-gate-card${open ? ' is-open' : ''}`}>
+  return <section className={`dsh-plugin-settings dsh-access-gate-card${open ? ' is-open' : ''}`}>
     <button type="button" className="dsh-access-gate-header" aria-expanded={open} onClick={() => { setOpen(value => !value) }}>
       <span><strong>远程访问</strong><small>可信远程设置、密码门禁与机器 API 的统一入口</small></span>
       <span className="dsh-access-gate-summary"><i data-running={status?.gatewayRunning ? 'true' : 'false'} />{summary}<b aria-hidden="true" /></span>
@@ -267,7 +273,7 @@ function RemoteAccessCard({ gateScope, remoteScope }: { gateScope: SettingsScope
         <div className="dsh-access-gate-savebar"><span>{dirty ? '配置有未保存的修改' : '可信地址与网关配置已同步'}</span><button type="button" className="is-primary" disabled={!dirty || configError !== undefined || !writable || saving} onClick={() => { void saveConfig() }}>{saving ? '保存中…' : '保存远程访问配置'}</button></div>
       </>}
     </div>}
-  </li>
+  </section>
 }
 
 function DeploymentDiagnostics({ status, diagnostics, issues, loading, onReload }: {
